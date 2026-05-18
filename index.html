@@ -173,7 +173,7 @@ body{
 .comet{
   position:absolute; top:-160px;
   width:var(--size,110px); height:var(--size,110px);
-  background-image:url("image/comet.png");
+  background-image:url("image/comet.svg");
   background-size:100% 100%; background-repeat:no-repeat;
   filter:drop-shadow(0 6px 12px rgba(0,0,0,.45));
   cursor:crosshair; user-select:none; will-change:transform,opacity;
@@ -189,7 +189,7 @@ body{
 }
 .piece{
   position:fixed; width:14px; height:14px; opacity:1; pointer-events:none;
-  background-image:url("image/comet.png"); background-repeat:no-repeat;
+  background-image:url("image/comet.svg"); background-repeat:no-repeat;
   background-size:var(--csizeW) var(--csizeH);
 }
 @keyframes blast{ to{ transform:translate(var(--dx),var(--dy)) rotate(var(--rot)); opacity:0 } }
@@ -263,6 +263,23 @@ body::before{
 /* เอฟเฟกต์แตกกระจาย + คะแนนลอย ให้อยู่สูงพอ */
 .float{ z-index: 21500; }
 .piece{ z-index: 21500; }
+
+/* ===== โหมดประหยัด GPU เมื่อเปิดกล้อง AR =====
+   ลด filter/shadow ที่กิน GPU เยอะ โดยไม่กระทบโลจิกใดๆ
+   class นี้ถูก toggle ที่ <body> ตอน startCamera/stopCamera */
+body.cam-on .comet{
+  filter: none;                       /* ตัด drop-shadow ตอนเปิดกล้อง */
+}
+body.cam-on .comet.fast{
+  filter: none;
+}
+body.cam-on .pill{
+  backdrop-filter: none;              /* backdrop-filter หนักเมื่อพื้นหลังเคลื่อน */
+  -webkit-backdrop-filter: none;
+}
+body.cam-on #ship{
+  display: none !important;
+}
 </style>
 </head>
 <body>
@@ -311,7 +328,7 @@ body::before{
         <button id="quickRestart" class="btn-mini">หน้าหลัก</button>
       </div>
       <div style="display:flex; gap:8px; align-items:center;">
-        <button id="micBtn" class="btn-mini" title="เปิด/ปิด ระบบสั่งเสียง">🎤: ปิด</button>
+        <button id="micBtn" class="btn-mini" title="เปิด/ปิด ระบบสั่งเสียง" style="display:none;">🎤: ปิด</button>
         <div id="voicePill" class="pill" style="display:none;">กำลังฟัง…</div>
         <button id="camBtn" class="btn-mini" title="เปิด/ปิด กล้อง AR">📷: ปิด</button>
       </div>
@@ -325,7 +342,7 @@ body::before{
 
       <div style="display:flex; gap:8px; align-items:center;">
         <div class="icon pill" style="padding:4px 8px">
-          <img src="image/comet.png" alt="comet">
+          <img src="image/comet.svg" alt="comet">
         </div>
         <div class="pill" id="scorePill">คะแนน: <span id="score">0</span></div>
       </div>
@@ -704,7 +721,12 @@ body::before{
     const size = randInt(220, 320);
     const vy   = rand(SPEED_MIN, SPEED_MAX);
     const vx   = [ -1, 0, 1 ][randInt(0,2)] * rand(40, VX_MAX);
-    const startX = randInt(0, Math.max(20, window.innerWidth - size - 20));
+    // ชดเชย --comet-offset-x เพื่อให้ comet ไม่ทะลุขอบจอ (transform จะบวก offset เข้าไปอีก)
+    const cssOffX = parseFloat(getComputedStyle(document.documentElement)
+                       .getPropertyValue('--comet-offset-x')) || 0;
+    const minX = Math.max(0, -cssOffX);                            // กันทะลุซ้าย
+    const maxX = Math.max(minX + 20, window.innerWidth - size - cssOffX); // กันทะลุขวา
+    const startX = randInt(minX, maxX);
     const startY = -size - 40;
 
     const node = document.createElement('div');
@@ -754,14 +776,13 @@ body::before{
   cometEl.style.pointerEvents = 'none';
   setTimeout(() => cometEl.remove(), 180);
 
-  // ===== ปรับคุณภาพเอฟเฟกต์ =====
-  const PIECE_MIN   = 22;   // ขนาดชิ้นขั้นต่ำ (ใหญ่ขึ้น = จำนวนน้อยลง)
-  const PIECE_DIV   = 4;    // เดิม ~6 → ใช้ 4 เพื่อลดจำนวนชิ้น
-  const MAX_PIECES  = (document.getElementById('cameraMirror')?.style.display === 'block') ? 70 : 110;
+  // ===== ปรับคุณภาพเอฟเฟกต์ (ใช้ค่าเดียวกันทั้งสองโหมด) =====
+  const PIECE_MIN   = 22;   // ขนาดชิ้นขั้นต่ำ
+  const PIECE_DIV   = 4;    // ตัวหารขนาดชิ้น
+  const MAX_PIECES  = 110;  // จำนวนชิ้นสูงสุด
 
-  // ระยะกระจายใกล้ขึ้น (เดิม ~1.2*width)
-  const SPREAD_K    = 0.55; // 0.45–0.65 กำลังดี
-  // ช้าลงนิดหน่อย (ถ้าไม่อยากช้า ให้ลดช่วงเวลา)
+  // ระยะกระจาย — ลดลงเพื่อช่วยลดภาระการ paint (เดิม 0.55)
+  const SPREAD_K    = 0.35; // 0.30–0.45 กำลังดี (ใกล้ขึ้น = paint area น้อยลง)
   const DUR_MIN_MS  = 900;
   const DUR_MAX_MS  = 1400;
 
@@ -811,15 +832,24 @@ body::before{
     document.querySelectorAll('.comet').forEach(node => {
       let x = parseFloat(node.dataset.x)||0;
       let y = parseFloat(node.dataset.y)||0;
-      const vx = parseFloat(node.dataset.vx)||0;
+      let vx = parseFloat(node.dataset.vx)||0;
       const vy = parseFloat(node.dataset.vy)||0;
       x += vx * dt; y += vy * dt;
+
+      // ===== กันหลุดขอบจอด้านข้าง (รวม --comet-offset-x) =====
+      const size = parseFloat(getComputedStyle(node).getPropertyValue('--size'))||100;
+      const cssOffX = parseFloat(getComputedStyle(document.documentElement)
+                          .getPropertyValue('--comet-offset-x')) || 0;
+      const leftLimit  = -cssOffX;                              // x ต่ำสุดที่ยังอยู่ในจอ
+      const rightLimit = window.innerWidth - size - cssOffX;    // x สูงสุดที่ยังอยู่ในจอ
+      if (x < leftLimit)  { x = leftLimit;  vx = Math.abs(vx); node.dataset.vx = vx; }
+      if (x > rightLimit) { x = rightLimit; vx = -Math.abs(vx); node.dataset.vx = vx; }
+
       node.dataset.x = x; node.dataset.y = y;
       node.style.transform = `translate(calc(${x}px + var(--comet-offset-x)),
                                  calc(${y}px + var(--comet-offset-y)))`;
 
-      const size = parseFloat(getComputedStyle(node).getPropertyValue('--size'))||100;
-      if(y > window.innerHeight + size*1.5 || x < -size*1.5 || x > window.innerWidth + size*1.5){
+      if(y > window.innerHeight + size*1.5){
         node.remove();
       }
     });
@@ -1255,7 +1285,7 @@ const cvs    = document.getElementById('camCanvas');
 const ctx    = cvs.getContext('2d', { alpha: true });
 const shipEl = document.getElementById('ship');
 // ===== Downscale สำหรับโมเดล =====
-const DETECT_W = 320;   // กำหนดความกว้างอินพุตของโมเดล (ประมาณ 240–360 ก็กำลังดี)
+const DETECT_W = 256;   // ลดจาก 320 เพื่อลดงาน inference ~35% (mediapipe lite ยังตรวจมือได้ดี)
 let detectCanvas = document.createElement('canvas');
 let detectCtx = detectCanvas.getContext('2d', { alpha:false, desynchronized:true });
 let lastPose = null;
@@ -1383,9 +1413,19 @@ function drawTrail(trail){
 function hitByCircle(center, radius){
   const comets = Array.from(document.querySelectorAll('.comet')).filter(n=>!n.dataset.hit);
   if(!comets.length) return;
+  const SW = window.innerWidth, SH = window.innerHeight;
   for(const node of comets){
     const r = node.getBoundingClientRect();
-    if(circleIntersectsRect(center.x, center.y, radius, r)){
+    // ===== ตัด hitbox ให้อยู่ในขอบจอเท่านั้น =====
+    // ถ้า comet หลุดจอไปแล้ว (ไม่ทับจอเลย) ข้ามไป
+    if (r.right <= 0 || r.left >= SW || r.bottom <= 0 || r.top >= SH) continue;
+    const clipped = {
+      left:   Math.max(r.left,   0),
+      top:    Math.max(r.top,    0),
+      right:  Math.min(r.right,  SW),
+      bottom: Math.min(r.bottom, SH),
+    };
+    if(circleIntersectsRect(center.x, center.y, radius, clipped)){
       const t = performance.now();
       const last = lastHitAt.get(node) || 0;
       if (t - last < HIT_LOCK_MS) continue;
@@ -1415,78 +1455,84 @@ async function ensureLandmarker(){
   return landmarker;
 }
 
-function drawPoseAndColliders(results){
-  const {w:sw, h:sh} = scr();
-  ctx.clearRect(0,0,sw,sh);
-
-  if(!results?.landmarks?.length) return;
-  const lm = results.landmarks[0];
-  const P = (i)=> mapToScreen(lm[i].x, lm[i].y);
-
-  // ===== วงกลมปลายแขน (ชนได้เท่านั้น) — คงที่: 1/3 ของหัว =====
-function armBall(elbowIdx, wristIdx){
+// ===== แยกเป็น 2 ฟังก์ชัน =====
+// - collideFromPose: คำนวณตำแหน่งมือ + ตรวจชน — เรียกทุกเฟรม
+// - drawPoseAndColliders: วาดวง/โครง — เรียกเฉพาะตอน detect เฟรมใหม่
+//   เนื่องจาก SHOW_HAND_BALL=false ตลอด ก็แค่ clearRect; ตัดได้ถ้าไม่เปิดวง
+function computeArmCenter(lm, elbowIdx, wristIdx){
   if(!lm[elbowIdx] || !lm[wristIdx]) return null;
-  const elbow = P(elbowIdx);
-  const wrist = P(wristIdx);
-
-  // ใช้ rHead จากด้านบน: เล็กกว่าหัว 3 เท่า (คงที่ตามสัดส่วนหัว)
+  const elbow = mapToScreen(lm[elbowIdx].x, lm[elbowIdx].y);
+  const wrist = mapToScreen(lm[wristIdx].x, lm[wristIdx].y);
   const r = 24;
-
-  // หาทิศทางศอก→ข้อมือ เพื่อดันจุดศูนย์กลางออกไปนอกข้อมือเล็กน้อย
   const L  = Math.max(1, dist(elbow, wrist));
   const ux = (wrist.x - elbow.x) / L;
   const uy = (wrist.y - elbow.y) / L;
-  // ดันวงกลมออกจากข้อมือมากขึ้น (ปรับได้สองปุ่ม: สัดส่วน + ระยะคงที่)
-const HAND_PUSH = 1.5; // 1.0–1.3 ยิ่งมากยิ่งไกล (เดิม 0.55*r)
-const PUSH_PX   = 6;    // 0–8 px บวกเพิ่มคงที่
-const center = {
-  x: wrist.x + ux * (r * HAND_PUSH + PUSH_PX),
-  y: wrist.y + uy * (r * HAND_PUSH + PUSH_PX)
-};
-
-// วาด (ถ้าเปิดใช้งาน) — ปกติเราปิดไว้เพื่อซ่อนวง
-if (SHOW_HAND_BALL) {
-  ctx.beginPath();
-  ctx.arc(center.x, center.y, r, 0, Math.PI*2);
-
-  // ขาวทั้งวง + เรืองแสงขาวนิดๆ (เหมือนของเดิม)
-  ctx.shadowColor = 'rgba(255,255,255,0.9)';
-  ctx.shadowBlur  = 10;
-  ctx.fillStyle   = '#ffffff';
-  ctx.fill();
-  ctx.lineWidth   = 3;
-  ctx.strokeStyle = '#ffffff';
-  ctx.stroke();
-  ctx.shadowBlur = 0;
+  const HAND_PUSH = 1.5;
+  const PUSH_PX   = 6;
+  return {
+    x: wrist.x + ux * (r * HAND_PUSH + PUSH_PX),
+    y: wrist.y + uy * (r * HAND_PUSH + PUSH_PX),
+    r
+  };
 }
 
+// เก็บตำแหน่งมือล่าสุดไว้ใช้ทุกเฟรม
+let lastHands = { L:null, R:null };
 
-  // ชนคอมเม็ต
-  hitByCircle(center, r * 0.95);
-  return center;
+function collideFromPose(){
+  if(lastHands.L) hitByCircle(lastHands.L, lastHands.L.r * 0.95);
+  if(lastHands.R) hitByCircle(lastHands.R, lastHands.R.r * 0.95);
 }
 
-  const cL = armBall(13,15);  // วาดวงซ้าย + ชนคอมเม็ต
-const cR = armBall(14,16);  // วาดวงขวา + ชนคอมเม็ต
+function drawPoseAndColliders(results){
+  // update lastHands จากผล detect ล่าสุด
+  if(!results?.landmarks?.length){
+    lastHands.L = null; lastHands.R = null;
+    return;
+  }
+  const lm = results.landmarks[0];
+  lastHands.L = computeArmCenter(lm, 13, 15);
+  lastHands.R = computeArmCenter(lm, 14, 16);
 
-  // *** ไม่วาด "โครงก้างปลา" แล้ว (เส้นโครงทั้งตัวถูกซ่อน) ***
+  // ถ้าไม่ได้แสดงวงมือ ไม่ต้องวาดอะไรเลย — ประหยัด canvas paint
+  if (!SHOW_HAND_BALL) return;
+
+  const {w:sw, h:sh} = scr();
+  ctx.clearRect(0,0,sw,sh);
+  for(const c of [lastHands.L, lastHands.R]){
+    if(!c) continue;
+    ctx.beginPath();
+    ctx.arc(c.x, c.y, c.r, 0, Math.PI*2);
+    ctx.shadowColor = 'rgba(255,255,255,0.9)';
+    ctx.shadowBlur  = 10;
+    ctx.fillStyle   = '#ffffff';
+    ctx.fill();
+    ctx.lineWidth   = 3;
+    ctx.strokeStyle = '#ffffff';
+    ctx.stroke();
+    ctx.shadowBlur = 0;
+  }
 }
 
 function runLoop(){
+  // Throttle: ทำ detect ทุก 2 เฟรม แต่ hit detection ยังทำทุกเฟรมด้วยตำแหน่งมือล่าสุด
+  let frameIdx = 0;
   const step = () => {
     if(!video.videoWidth){ raf = requestAnimationFrame(step); return; }
-    const now = performance.now();
-    try{
-      // ครอปจากเฟรมกล้องให้เหมือน object-fit: cover แล้วย่อเข้า detectCanvas
-const {sX,sY,sW,sH} = coverCropRect();
-detectCtx.drawImage(video, sX, sY, sW, sH, 0, 0, detectCanvas.width, detectCanvas.height);
-
-// ส่งเข้าโมเดลด้วยภาพที่ลดขนาดแล้ว
-const res = landmarker.detectForVideo(detectCanvas, now);
-lastPose = res;
-
-drawPoseAndColliders(res);
-    }catch(e){}
+    frameIdx++;
+    if (frameIdx % 2 === 0){
+      // เฟรมคู่ — รัน pose detection
+      const now = performance.now();
+      try{
+        const {sX,sY,sW,sH} = coverCropRect();
+        detectCtx.drawImage(video, sX, sY, sW, sH, 0, 0, detectCanvas.width, detectCanvas.height);
+        const res = landmarker.detectForVideo(detectCanvas, now);
+        lastPose = res;
+        drawPoseAndColliders(res);
+      }catch(e){}
+    }
+    // ทุกเฟรม: ตรวจชนด้วยตำแหน่งมือล่าสุด (กัน comet หลุดจังหวะ)
+    collideFromPose();
     raf = requestAnimationFrame(step);
   };
   raf = requestAnimationFrame(step);
@@ -1507,6 +1553,7 @@ detectCanvas.height = Math.round(DETECT_W / ratio);
   camBtn.textContent  = '📷 กล้อง: เปิด';
 if (shipEl) shipEl.style.display = 'none';
 CAM_ON = true;
+document.body.classList.add('cam-on');   // เปิดโหมดประหยัด GPU
 fitCanvas();
 runLoop();
 }
@@ -1522,6 +1569,8 @@ function stopCamera(){
   camBtn.textContent  = '📷 กล้อง: ปิด';
 if (shipEl) shipEl.style.display = '';
 CAM_ON = false;   // คืนความคมชัดแคนวาสเมื่อปิดกล้อง
+document.body.classList.remove('cam-on');   // ปิดโหมดประหยัด GPU
+lastHands.L = null; lastHands.R = null;   // เคลียร์ตำแหน่งมือล่าสุด
 fitCanvas();
 }
 
