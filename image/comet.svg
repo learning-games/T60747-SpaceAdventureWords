@@ -1,0 +1,88 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 200 200" width="200" height="200">
+  <defs>
+    <radialGradient id="body" cx="32%" cy="28%" r="85%">
+      <stop offset="0%" stop-color="#605b52"></stop>
+      <stop offset="25%" stop-color="#4a463f"></stop>
+      <stop offset="55%" stop-color="#3c3a36"></stop>
+      <stop offset="85%" stop-color="#2a2824"></stop>
+      <stop offset="100%" stop-color="#1e1d1b"></stop>
+    </radialGradient>
+
+    <radialGradient id="highlight" cx="50%" cy="50%" r="50%">
+      <stop offset="0%" stop-color="#7a7468" stop-opacity="0.35"></stop>
+      <stop offset="60%" stop-color="#7a7468" stop-opacity="0.08"></stop>
+      <stop offset="100%" stop-color="#7a7468" stop-opacity="0"></stop>
+    </radialGradient>
+
+    <radialGradient id="crater" cx="32%" cy="30%" r="78%">
+      <stop offset="0%" stop-color="#1a1917"></stop>
+      <stop offset="35%" stop-color="#232220"></stop>
+      <stop offset="70%" stop-color="#3a3833"></stop>
+      <stop offset="92%" stop-color="#55504700"></stop>
+      <stop offset="100%" stop-color="#5a544a" stop-opacity="0"></stop>
+    </radialGradient>
+
+    <radialGradient id="craterRim" cx="68%" cy="72%" r="55%">
+      <stop offset="60%" stop-color="#5a544a" stop-opacity="0"></stop>
+      <stop offset="85%" stop-color="#6a6358" stop-opacity="0.55"></stop>
+      <stop offset="100%" stop-color="#6a6358" stop-opacity="0"></stop>
+    </radialGradient>
+  </defs>
+
+  
+  <polygon points="192,100 186.9,123.3 181.4,147 162.2,162.2 146,179.7 123.1,186 100,193 76.7,186.9 56,176.2 33.5,166.5 21.2,145.5 14,123.1 8,100 13.1,76.7 19.5,53.5 37.8,37.8 53,18.6 76.7,13.1 100,12 123.6,12.1 147,18.6 162.9,37.1 179.7,54 186.9,76.7" fill="url(#body)"></polygon>
+
+  
+  <ellipse cx="72" cy="62" rx="55" ry="45" fill="url(#highlight)"></ellipse>
+
+  
+  
+  <ellipse cx="66" cy="68" rx="22" ry="20" fill="url(#craterRim)"></ellipse>
+  <ellipse cx="66" cy="68" rx="20" ry="18" fill="url(#crater)"></ellipse>
+
+  <ellipse cx="138" cy="56" rx="19" ry="17" fill="url(#craterRim)"></ellipse>
+  <ellipse cx="138" cy="56" rx="17" ry="15" fill="url(#crater)"></ellipse>
+
+  <ellipse cx="108" cy="132" rx="21" ry="19" fill="url(#craterRim)"></ellipse>
+  <ellipse cx="108" cy="132" rx="19" ry="17" fill="url(#crater)"></ellipse>
+
+  <ellipse cx="52" cy="142" rx="17" ry="15" fill="url(#craterRim)"></ellipse>
+  <ellipse cx="52" cy="142" rx="15" ry="13" fill="url(#crater)"></ellipse>
+
+  
+  <ellipse cx="152" cy="118" rx="13" ry="12" fill="url(#craterRim)"></ellipse>
+  <ellipse cx="152" cy="118" rx="11" ry="10" fill="url(#crater)"></ellipse>
+
+  <ellipse cx="82" cy="106" rx="11" ry="10" fill="url(#craterRim)"></ellipse>
+  <ellipse cx="82" cy="106" rx="9" ry="8" fill="url(#crater)"></ellipse>
+
+  <ellipse cx="156" cy="156" rx="12" ry="11" fill="url(#craterRim)"></ellipse>
+  <ellipse cx="156" cy="156" rx="10" ry="9" fill="url(#crater)"></ellipse>
+
+  <ellipse cx="118" cy="88" rx="10" ry="9" fill="url(#craterRim)"></ellipse>
+  <ellipse cx="118" cy="88" rx="8" ry="7" fill="url(#crater)"></ellipse>
+
+  
+  <ellipse cx="38" cy="92" rx="7" ry="6" fill="url(#craterRim)"></ellipse>
+  <ellipse cx="38" cy="92" rx="5" ry="4" fill="url(#crater)"></ellipse>
+
+  <ellipse cx="172" cy="86" rx="6" ry="6" fill="url(#craterRim)"></ellipse>
+  <ellipse cx="172" cy="86" rx="4" ry="4" fill="url(#crater)"></ellipse>
+
+  <ellipse cx="92" cy="166" rx="8" ry="7" fill="url(#craterRim)"></ellipse>
+  <ellipse cx="92" cy="166" rx="6" ry="5" fill="url(#crater)"></ellipse>
+
+  <ellipse cx="134" cy="172" rx="7" ry="6" fill="url(#craterRim)"></ellipse>
+  <ellipse cx="134" cy="172" rx="5" ry="4" fill="url(#crater)"></ellipse>
+
+  <ellipse cx="60" cy="172" rx="5" ry="5" fill="url(#craterRim)"></ellipse>
+  <ellipse cx="60" cy="172" rx="3.5" ry="3.5" fill="url(#crater)"></ellipse>
+
+  
+  <circle cx="100" cy="40" r="1.6" fill="#1a1917"></circle>
+  <circle cx="160" cy="38" r="1.4" fill="#1a1917"></circle>
+  <circle cx="44" cy="58" r="1.5" fill="#1a1917"></circle>
+  <circle cx="166" cy="138" r="1.4" fill="#1a1917"></circle>
+  <circle cx="76" cy="184" r="1.3" fill="#1a1917"></circle>
+  <circle cx="120" cy="156" r="1.2" fill="#1a1917"></circle>
+</svg>
